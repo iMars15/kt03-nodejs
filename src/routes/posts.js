@@ -1,6 +1,8 @@
 const express = require('express');
 const { prisma, buildMeta, isPostgres } = require('../config');
 const { validate, schemas } = require('../middleware/validate');
+const { authenticate } = require('../middleware/auth');
+const { allowOwnerOrRoles } = require('../middleware/rbac');
 
 const router = express.Router();
 
@@ -57,7 +59,7 @@ router.get('/:id', validate(schemas.idParams, 'params'), async (req, res, next) 
 });
 
 // POST /api/posts
-router.post('/', validate(schemas.postCreate), async (req, res, next) => {
+router.post('/', authenticate, validate(schemas.postCreate), async (req, res, next) => {
   try {
     const { title, content, published, authorId, tags } = req.valid.body;
     const post = await prisma.post.create({
@@ -65,7 +67,7 @@ router.post('/', validate(schemas.postCreate), async (req, res, next) => {
         title,
         content,
         published,
-        authorId,
+        authorId: req.user.role === 'USER' ? req.user.sub : authorId,
         tags: { connectOrCreate: toConnectOrCreate(tags) },
       },
       include: postInclude,
@@ -79,7 +81,9 @@ router.post('/', validate(schemas.postCreate), async (req, res, next) => {
 // PATCH /api/posts/:id — если передан tags, список тегов заменяется
 router.patch(
   '/:id',
+  authenticate,
   validate(schemas.idParams, 'params'),
+  allowOwnerOrRoles(async (req) => (await prisma.post.findUnique({ where: { id: req.valid.params.id } }))?.authorId, 'MODERATOR', 'ADMIN'),
   validate(schemas.postPatch),
   async (req, res, next) => {
     try {
@@ -100,7 +104,7 @@ router.patch(
 );
 
 // DELETE /api/posts/:id
-router.delete('/:id', validate(schemas.idParams, 'params'), async (req, res, next) => {
+router.delete('/:id', authenticate, validate(schemas.idParams, 'params'), allowOwnerOrRoles(async (req) => (await prisma.post.findUnique({ where: { id: req.valid.params.id } }))?.authorId, 'MODERATOR', 'ADMIN'), async (req, res, next) => {
   try {
     await prisma.post.delete({ where: { id: req.valid.params.id } });
     res.status(204).end();

@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/blog
+      ACCESS_TOKEN_SECRET: change-this-access-secret
+      REFRESH_TOKEN_SECRET: change-this-refresh-secret
+      REDIS_URL: redis://redis:6379
+    depends_on: [db, redis]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: blog
+    volumes: [postgres_data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+volumes:
+  postgres_data:

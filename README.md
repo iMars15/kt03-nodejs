@@ -1,53 +1,49 @@
-# kt03 — REST API блог-платформы (Express + Prisma + SQLite)
+# КТ 3–6 — Node.js с использованием фреймворков
+
+Единый проект, в котором каждая следующая КТ расширяет КТ 3. Реализованы Express REST API, Prisma/PostgreSQL, JWT-аутентификация, RBAC, Socket.io, Swagger, тесты и Docker Compose.
+
+## Состав КТ
+
+- КТ 3: модели User/Post/Tag, CRUD, фильтрация, поиск, пагинация и Joi.
+- КТ 4: access/refresh JWT, httpOnly cookie, роли, ownership, Helmet и rate limit.
+- КТ 5: Socket.io-чат с JWT, комнатами и списком пользователей онлайн.
+- КТ 6: PostgreSQL, Redis, Docker Compose, Swagger и 10 тестов Jest/Supertest.
 
 ## Запуск
 
-Требуется Node.js 18+.
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+API: `http://localhost:3000`, Swagger: `http://localhost:3000/api/docs`, проверка: `GET /health`.
+
+Локально без Docker:
 
 ```bash
 npm install
-cp .env.example .env        # если .env ещё нет
-npx prisma migrate dev --name init   # создаст БД prisma/dev.db и миграцию
-npm start                   # или npm run dev
+npx prisma generate
+npx prisma migrate deploy
+npm test
+npm start
 ```
 
-Сервер: `http://localhost:3000`. Просмотр данных: `npx prisma studio`.
+## Маршруты
 
-Для PostgreSQL: в `schema.prisma` поменять `provider` на `postgresql`, в `.env` указать
-`DATABASE_URL="postgresql://user:pass@localhost:5432/blog"`, заново выполнить миграцию.
+- `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
+- `GET|POST /api/posts`, `GET|PATCH|DELETE /api/posts/:id`
+- `GET|POST /api/users`, `GET|PATCH|DELETE /api/users/:id`
+
+Для защищённых маршрутов используется `Authorization: Bearer <accessToken>`. Пользователь изменяет и удаляет только свои посты; MODERATOR и ADMIN могут управлять всеми постами, а роль пользователя меняет только ADMIN.
+
+## Socket.io
+
+Токен передаётся в `auth.token`. События: `message:send`, `message:new`, `user:online`, `user:offline`, `room:join`, `room:leave`, `room:message`.
 
 ## Проверка
 
 ```bash
-# пользователь
-curl -X POST localhost:3000/api/users -H "Content-Type: application/json" \
-  -d '{"email":"a@b.com","name":"Anna"}'
-
-# пост с тегами (теги создаются через connectOrCreate)
-curl -X POST localhost:3000/api/posts -H "Content-Type: application/json" \
-  -d '{"title":"Hello Prisma","content":"text","published":true,"authorId":1,"tags":["js","orm"]}'
-
-# список: поиск, фильтры, пагинация → { data, meta: { total, page, limit, pages } }
-curl "localhost:3000/api/posts?search=hello&published=true&authorId=1&page=1&limit=5"
-
-# пост с автором и тегами
-curl localhost:3000/api/posts/1
-
-# пользователь с постами (новые сверху)
-curl localhost:3000/api/users/1
-
-# обновление, удаление
-curl -X PATCH localhost:3000/api/posts/1 -H "Content-Type: application/json" -d '{"tags":["node"]}'
-curl -X DELETE localhost:3000/api/posts/1
+npm test
 ```
 
-Ошибки:
-
-| Запрос | Ответ |
-|--------|-------|
-| `POST /api/posts` без `title` или с нечисловым `authorId` | 400, массив `details` |
-| `POST /api/posts` с несуществующим `authorId` | 400 |
-| `POST /api/users` с уже занятым email | 409 |
-| `GET /api/users/999` | 404 |
-| `PATCH /api/posts/999` | 404 |
-| `GET /api/users/abc` | 400 |
+Тесты покрывают регистрацию, вход, неправильный пароль, защищённый маршрут, ownership, JWT, health и обработку 404.

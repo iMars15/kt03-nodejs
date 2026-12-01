@@ -1,11 +1,13 @@
 const express = require('express');
 const { prisma, buildMeta } = require('../config');
 const { validate, schemas } = require('../middleware/validate');
+const { authenticate } = require('../middleware/auth');
+const { allowRoles } = require('../middleware/rbac');
 
 const router = express.Router();
 
 // GET /api/users — список с пагинацией
-router.get('/', validate(schemas.userListQuery, 'query'), async (req, res, next) => {
+router.get('/', authenticate, allowRoles('MODERATOR', 'ADMIN'), validate(schemas.userListQuery, 'query'), async (req, res, next) => {
   try {
     const { page, limit } = req.valid.query;
     const [total, data] = await prisma.$transaction([
@@ -37,7 +39,7 @@ router.get('/:id', validate(schemas.idParams, 'params'), async (req, res, next) 
 });
 
 // POST /api/users
-router.post('/', validate(schemas.userCreate), async (req, res, next) => {
+router.post('/', authenticate, allowRoles('ADMIN'), validate(schemas.userCreate), async (req, res, next) => {
   try {
     const user = await prisma.user.create({ data: req.valid.body });
     res.status(201).json(user);
@@ -49,6 +51,8 @@ router.post('/', validate(schemas.userCreate), async (req, res, next) => {
 // PATCH /api/users/:id
 router.patch(
   '/:id',
+  authenticate,
+  allowRoles('ADMIN'),
   validate(schemas.idParams, 'params'),
   validate(schemas.userPatch),
   async (req, res, next) => {
@@ -65,7 +69,7 @@ router.patch(
 );
 
 // DELETE /api/users/:id — вместе с постами пользователя
-router.delete('/:id', validate(schemas.idParams, 'params'), async (req, res, next) => {
+router.delete('/:id', authenticate, allowRoles('ADMIN'), validate(schemas.idParams, 'params'), async (req, res, next) => {
   try {
     const id = req.valid.params.id;
     await prisma.$transaction([

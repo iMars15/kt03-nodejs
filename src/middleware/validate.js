@@ -1,6 +1,9 @@
 const Joi = require('joi');
 
-const roles = ['USER', 'ADMIN'];
+const roles = ['USER', 'MODERATOR', 'ADMIN'];
+const authFields = { email: Joi.string().email().required(), password: Joi.string().min(8).max(72).required() };
+const register = Joi.object({ ...authFields, name: Joi.string().trim().min(1).max(100).required() });
+const login = Joi.object(authFields);
 
 const idParams = Joi.object({ id: Joi.number().integer().min(1).required() });
 
@@ -64,5 +67,5 @@ function validate(schema, source = 'body') {
 
 module.exports = {
   validate,
-  schemas: { idParams, userCreate, userPatch, userListQuery, postCreate, postPatch, postListQuery },
+  schemas: { idParams, userCreate, userPatch, userListQuery, postCreate, postPatch, postListQuery, register, login },
 };
