@@ -12,8 +12,6 @@ const publicUser = ({ passwordHash, ...user }) => user;
 router.post('/register', validate(schemas.register), async (req, res, next) => {
   try {
     const { password, ...profile } = req.valid.body;
-    const existing = await prisma.user.findUnique({ where: { email: profile.email } });
-    if (existing) return res.status(409).json({ error: 'Email уже используется' });
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({ data: { ...profile, passwordHash } });
     res.status(201).json(publicUser(user));
