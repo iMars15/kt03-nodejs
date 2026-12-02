@@ -24,6 +24,7 @@ const userCreate = Joi.object({
   role: userFields.role,
 });
 const userPatch = Joi.object(userFields).min(1);
+const rolePatch = Joi.object({ role: userFields.role.required() });
 const userListQuery = Joi.object({ ...pagination });
 
 // ---- posts ----
@@ -67,5 +68,5 @@ function validate(schema, source = 'body') {
 
 module.exports = {
   validate,
-  schemas: { idParams, userCreate, userPatch, userListQuery, postCreate, postPatch, postListQuery, register, login },
+  schemas: { idParams, userCreate, userPatch, rolePatch, userListQuery, postCreate, postPatch, postListQuery, register, login },
 };

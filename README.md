@@ -33,6 +33,7 @@ npm start
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
 - `GET|POST /api/posts`, `GET|PATCH|DELETE /api/posts/:id`
 - `GET|POST /api/users`, `GET|PATCH|DELETE /api/users/:id`
+- `PATCH /admin/users/:id/role` — только для ADMIN
 
 Для защищённых маршрутов используется `Authorization: Bearer <accessToken>`. Пользователь изменяет и удаляет только свои посты; MODERATOR и ADMIN могут управлять всеми постами, а роль пользователя меняет только ADMIN.
 

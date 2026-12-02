@@ -6,6 +6,7 @@ const swaggerUi = require('swagger-ui-express');
 const authRouter = require('./routes/auth');
 const usersRouter = require('./routes/users');
 const postsRouter = require('./routes/posts');
+const adminRouter = require('./routes/admin');
 const swagger = require('./config/swagger');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
@@ -17,6 +18,7 @@ app.use('/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standard
 app.use('/auth', authRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/posts', postsRouter);
+app.use('/admin', adminRouter);
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swagger));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.use(notFound);
